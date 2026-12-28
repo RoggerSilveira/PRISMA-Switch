@@ -34,6 +34,14 @@ StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView)
 
     populateHintWithDefaultItems();
 
+    // PRISMA!: + leads straight to the pause menu
+    inner->registerAction("Menu", ControllerButton::BUTTON_START, [this](View* view) {
+        if (this->isKeyboardOpen) return true;
+        auto* stream = this->streamView;
+        dismiss([stream] { stream->openPause(); });
+        return true;
+    });
+
     inner->registerAction("hints/back"_i18n, ControllerButton::BUTTON_B,
                           [this](View* view) {
                               if (this->isKeyboardOpen) {

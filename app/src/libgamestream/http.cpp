@@ -106,6 +106,9 @@ void freeCurl(CURL* curl) {
     curl_easy_cleanup(curl);
 }
 
+static std::atomic_bool slowNetwork { false };
+void http_set_slow_network(bool slow) { slowNetwork = slow; }
+
 int http_request(const std::string& url, Data* data,
                  HTTPRequestTimeout timeout, const std::atomic_bool* cancelled,
                  const std::string& pinned_key) {
@@ -120,7 +123,9 @@ int http_request(const std::string& url, Data* data,
 
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, http_data);
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeout);
+    long seconds = timeout;
+    if (slowNetwork && seconds < 20) seconds = seconds <= HTTPRequestTimeoutLow ? 5 : 20;
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, seconds);
 
     if (cancelled) {
         curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, _cancel_curl);
@@ -131,7 +136,13 @@ int http_request(const std::string& url, Data* data,
     if (!pinned_key.empty() &&
         curl_easy_setopt(curl, CURLOPT_PINNEDPUBLICKEY, pinned_key.c_str()) !=
             CURLE_OK) {
-        brls::Logger::warning("Curl: this TLS backend can't pin the host key");
+        // Without the pin anyone on the way could pose as the PC, so nothing is sent.
+        brls::Logger::error("Curl: this TLS backend can't pin the host key");
+        gs_set_error("Este aparelho não consegue conferir se é o seu PC");
+        free(http_data->memory);
+        free(http_data);
+        freeCurl(curl);
+        return GS_FAILED;
     }
 
     CURLcode res = curl_easy_perform(curl);

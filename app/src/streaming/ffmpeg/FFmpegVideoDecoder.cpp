@@ -689,6 +689,9 @@ void FFmpegVideoDecoder::cleanup() {
     m_decoder = nullptr;
     m_codec_id = AV_CODEC_ID_NONE;
     m_use_zero_copy_holder = false;
+#if defined(_WIN32) && defined(USE_D3D11_RENDERER)
+    ffmpeg::decoder::resetD3D11State(m_d3d11);
+#endif
 
     brls::Logger::info("FFmpeg: Cleanup done!");
 }
@@ -1033,7 +1036,7 @@ int FFmpegVideoDecoder::get_frame(bool native_frame, AVFrame** frame) {
         if (m_use_zero_copy_holder) {
             resultFrame = decodeFrame;
         } else {
-            if ((err = av_hwframe_transfer_data(resultFrame, decodeFrame, 0)) < 0) {
+            if ((err = ffmpeg::decoder::copyD3D11Frame(m_d3d11, resultFrame, decodeFrame)) < 0) {
                 char a[AV_ERROR_MAX_STRING_SIZE] = { 0 };
                 brls::Logger::error("FFmpeg: Error transferring the data to system memory with error {}",  av_make_error_string(a, AV_ERROR_MAX_STRING_SIZE, err));
                 return err;

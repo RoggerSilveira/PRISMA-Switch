@@ -5,6 +5,10 @@ extern "C" {
 #include <libavutil/hwcontext.h>
 }
 
+#if defined(_WIN32) && defined(USE_D3D11_RENDERER)
+struct ID3D11Texture2D;
+#endif
+
 namespace ffmpeg::decoder {
 
 #if defined(_WIN32) && defined(USE_D3D11_RENDERER)
@@ -14,9 +18,11 @@ struct D3D11State {
 	const char* unavailableReason = nullptr;
 	AVPixelFormat hwPixelFormat = AV_PIX_FMT_NONE;
 	AVPixelFormat hwSurfaceFormat = AV_PIX_FMT_NONE;
+	ID3D11Texture2D* staging = nullptr;
 };
 
 void resetD3D11State(D3D11State& state);
+int copyD3D11Frame(D3D11State& state, AVFrame* dst, const AVFrame* src);
 void prepareD3D11Setup(D3D11State& state, int video_format);
 int initializeD3D11HardwareDevice(D3D11State& state, AVBufferRef*& hw_device_ctx);
 int configureD3D11FramesContext(D3D11State& state, AVCodecContext* avctx, enum AVPixelFormat hwPixelFormat);

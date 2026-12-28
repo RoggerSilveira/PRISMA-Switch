@@ -348,6 +348,11 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_config.packetSize = 1392;
     m_config.streamingRemotely = STREAM_CFG_AUTO;
     m_config.bitrate = Settings::instance().bitrate();
+    if (Settings::instance().away()) { // PRISMA!: lighter video and small packets over the internet
+        m_config.bitrate = std::min(m_config.bitrate, 8000);
+        m_config.streamingRemotely = STREAM_CFG_REMOTE;
+        m_config.packetSize = 1024;
+    }
     m_config.encryptionFlags = m_is_sunshine ? ENCFLG_ALL : ENCFLG_VIDEO;
 
     switch (Settings::instance().video_codec()) {

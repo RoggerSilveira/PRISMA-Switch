@@ -1,3 +1,45 @@
+# PRISMA! for Nintendo Switch
+
+A fork of [Moonlight-Switch](https://github.com/XITRIX/Moonlight-Switch) with a console-style menu that only shows games. It is the device side of [PRISMA!](https://github.com/RoggerSilveira/prisma), which runs on the PC.
+
+> **Not tested on a console yet.** It builds for Switch, and the Windows test build works. No ready-made download yet.
+
+![PRISMA! home](https://raw.githubusercontent.com/RoggerSilveira/prisma/main/docs/img/app-home.jpg)
+
+## What changed from Moonlight-Switch (since December 2026)
+- New menu: home, library, search and favourites, with the game art sent by the PC
+- Connection screen for "at home" and "away from home"
+- The PC's key is pinned at pairing; if the device cannot check it, it refuses to connect
+- Names and sizes of everything received from the PC are validated
+- Own sounds, pause menu, warnings and icon
+
+The interface is in Portuguese for now.
+
+## Build
+Clone with `--recursive`, then:
+
+**Switch** (devkitPro with the libraries Moonlight-Switch needs):
+```bash
+cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON -DCMAKE_DEPENDS_USE_COMPILER=FALSE
+make -C build/switch Moonlight.nro -j8
+```
+Without `CMAKE_DEPENDS_USE_COMPILER=FALSE`, the build failed on Windows with "multiple target patterns". If configuring fails the first time, run it again.
+
+**Windows test build** (MSYS2 UCRT64):
+```bash
+cmake -B build/windows -DCMAKE_BUILD_TYPE=Release -DPLATFORM_DESKTOP=ON -DUSE_D3D11=ON
+cmake --build build/windows -j6
+```
+
+On the console, the app keeps its data in `sdmc:/switch/PRISMA/`.
+
+## Credits and license
+[GPL-3.0](LICENSE), like the original. All the streaming work is by the Moonlight-Switch and Moonlight authors. PRISMA! changes were written with the help of AI (Claude). Not affiliated with Nintendo, Moonlight or XITRIX.
+
+---
+
+*The original Moonlight-Switch README follows.*
+
 # Moonlight-Switch
 
 Moonlight-Switch is a port of [Moonlight Game Streaming Project](https://github.com/moonlight-stream "Moonlight Game Streaming Project") for Nintendo Switch and Nintendo Switch 2.

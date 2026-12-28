@@ -36,6 +36,9 @@ class StreamingView : public brls::Box {
 
     void terminate(bool terminateApp);
 
+    std::string openedName; // game opened through the PRISMA! item; empty for anything else
+    void openPause();
+
     Host getHost() { return host; }
 
     AppInfo getApp() { return app; }

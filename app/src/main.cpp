@@ -34,6 +34,8 @@ unsigned int sceLibcHeapSize             = 24 * 1024 * 1024;
 #include "link_cell.hpp"
 #include "main_activity.hpp"
 #include "main_tabs_view.hpp"
+#include "prisma_queda.hpp"
+#include "prisma_view.hpp"
 #include "settings_tab.hpp"
 #include "views/boolean_slider_cell.hpp"
 
@@ -132,11 +134,16 @@ int main(int argc, char* argv[]) {
     // __nx_nv_transfermem_size = (g_application_mode ? 16 : 3) * 0x100000;
 #endif
 
+#ifdef _WIN32
+    prisma::vigiarQuedas();
+#endif
+
     // Set log level
     // We recommend to use INFO for real apps
     brls::Logger::setLogLevel(brls::LogLevel::LOG_DEBUG);
 
     // Init the app and i18n
+    brls::Platform::APP_LOCALE_DEFAULT = brls::LOCALE_PT_BR; // o PRISMA! e todo em portugues
     if (!brls::Application::init()) {
         brls::Logger::error("Unable to init Borealis application");
         return EXIT_FAILURE;
@@ -154,6 +161,9 @@ int main(int argc, char* argv[]) {
     brls::Application::createWindow("title"_i18n);
 
     auto home = Application::getPlatform()->getHomeDirectory("Moonlight-Switch");
+#ifndef __SWITCH__
+    if (const char* t = std::getenv("PRISMA_DADOS")) home = t; // testes: nao toca nos dados de verdade
+#endif
     Settings::instance().set_working_dir(home);
     Settings::instance().set_launch_path(argc > 0 ? argv[0] : "");
     brls::Logger::info("Working dir, {}", home);
@@ -185,7 +195,7 @@ int main(int argc, char* argv[]) {
 
     // Create and push the main activity to the stack if cannot run game from arguments
     if (!startFromArgs(argc, argv)) {
-        brls::Application::pushActivity(new MainActivity());
+        brls::Application::pushActivity(new prisma::Atividade()); // PRISMA!
     }
 
     brls::Application::enableDebuggingView(Settings::instance().write_log());

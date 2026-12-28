@@ -6,20 +6,18 @@
 //
 
 #include "helper.hpp"
+#include "prisma_aviso.hpp"
 
 #include <utility>
 
 using namespace brls;
 
 void showAlert(std::string message, const std::function<void(void)>& cb) {
-    auto alert = new brls::Dialog(std::move(message));
-    alert->addButton("common/close"_i18n, [cb] { cb(); });
-    alert->setCancelable(false);
-    alert->open();
+    prisma::avisoSimples("Aviso", message, cb);
 }
 
 void showError(const std::string& message, const std::function<void(void)>& cb) {
-    showAlert("error/dialog_header"_i18n + "\n\n" + message, cb);
+    prisma::avisoSimples("Algo deu errado", message, cb);
 }
 
 brls::Dialog* createLoadingDialog(

@@ -104,6 +104,9 @@ class Settings : public Singleton<Settings> {
     [[nodiscard]] std::string gamepad_mapping_path() const { return m_gamepad_mapping_path; }
 
     [[nodiscard]] std::vector<Host> hosts() const { return m_hosts; }
+    void set_main_host(const Host& host) { if (m_hosts.empty()) m_hosts.push_back(host); else m_hosts[0] = host; save(); } // PRISMA! uses the first one
+    [[nodiscard]] bool away() const { return m_away; } // PRISMA!: streaming over the internet
+    void set_away(bool away) { m_away = away; }
 
     void add_host(const Host& host);
     void remove_host(const Host& host);
@@ -357,6 +360,7 @@ class Settings : public Singleton<Settings> {
     std::string m_gamepad_mapping_path;
 
     std::vector<Host> m_hosts;
+    bool m_away = false;
     int m_resolution = 720;
     int m_native_resolution_scale = 100;
     int m_fps = 60;

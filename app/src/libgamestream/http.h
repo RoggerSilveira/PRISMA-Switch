@@ -31,6 +31,7 @@ enum HTTPRequestTimeout : long {
 };
 
 int http_init(const std::string& key_directory);
+void http_set_slow_network(bool slow); // waits longer for each answer
 int http_request(const std::string& url, Data* data, HTTPRequestTimeout timeout,
                  const std::atomic_bool* cancelled = nullptr,
                  const std::string& pinned_key = "");

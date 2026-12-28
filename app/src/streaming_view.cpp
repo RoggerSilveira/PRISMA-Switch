@@ -19,6 +19,7 @@
 #include "click_gesture_recognizer.hpp"
 #include "helper.hpp"
 #include "ingame_overlay_view.hpp"
+#include "prisma_pausa.hpp"
 #include "streaming_input_overlay.hpp"
 #include "two_finger_scroll_recognizer.hpp"
 #include <Limelight.h>
@@ -188,8 +189,7 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
             bool hasControllers = Application::getPlatform()->getInputManager()->getControllersConnectedCount() > 0;
             if (!hasControllers && !overlayTriggered && status.state == brls::GestureState::STAY && status.startPosition.x < 100 && status.position.x > 200) {
                 overlayTriggered = true;
-                auto overlay = new IngameOverlay(this);
-                Application::pushActivity(new Activity(overlay));
+                openPause();
             }
 
             if (Settings::instance().touchscreen_mouse_mode()) return;
@@ -266,8 +266,7 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
                     } else if (buttonState && duration.count() >= 2 && !used) {
                         used = true;
 
-                        auto overlay = new IngameOverlay(this);
-                        Application::pushActivity(new Activity(overlay));
+                        openPause();
                     }
                 }
             });
@@ -366,6 +365,24 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     }
 
     session->draw(vg, (int) width, (int) height);
+    if (static const char* t = std::getenv("PRISMA_PAUSA"); t && session->is_active() && this->focused) { // tests: opens the pause menu by itself
+        static Time inicio = getCPUTimeUsec();
+        static bool abriu = false;
+        if (!abriu && getCPUTimeUsec() - inicio > std::atof(t) * 1000000) { abriu = true; openPause(); return; }
+    }
+    if (static const char* b = std::getenv("PRISMA_BOTAO"); b && session->is_active()) { // tests: "15:0,40:1000" = at 15 s an idle pad, at 40 s press A
+        static Time inicio = getCPUTimeUsec();
+        static std::string resto = b;
+        const float t = std::atof(resto.c_str());
+        if (!resto.empty() && getCPUTimeUsec() - inicio > t * 1000000) {
+            const size_t p = resto.find(':'), v = std::min(resto.find(','), resto.size());
+            const int botao = p < v ? (int)std::strtol(resto.c_str() + p + 1, nullptr, 16) : 0;
+            Logger::info("PRISMA: ensaio botao {}", botao);
+            LiSendMultiControllerEvent(0, 1, botao, 0, 0, 0, 0, 0, 0);
+            if (botao) delay(150, [] { LiSendMultiControllerEvent(0, 1, 0, 0, 0, 0, 0, 0, 0); });
+            resto = v < resto.size() ? resto.substr(v + 1) : "";
+        }
+    }
 #ifdef __SWITCH2__
     updateClocks();
 #endif
@@ -603,6 +620,8 @@ void StreamingView::removeKeyboard() {
     Application::giveFocus(this);
 }
 
+void StreamingView::openPause() { Application::pushActivity(new Activity(new prisma::Pausa(this))); }
+
 void StreamingView::reportTermination() {
     if (terminationReported)
         return;
@@ -633,6 +652,7 @@ void StreamingView::terminate(bool terminateApp) {
 }
 
 void StreamingView::handleInput() {
+    if (std::getenv("PRISMA_BOTAO")) return; // tests: only the scripted pad
     if (!this->focused) {
         MoonlightInputManager::instance().dropInput();
         return;
@@ -719,8 +739,7 @@ void StreamingView::handleOverlayCombo() {
     } else if (buttonState && duration.count() >= options.holdTime && !used) {
         used = true;
 
-        auto overlay = new IngameOverlay(this);
-        Application::pushActivity(new Activity(overlay));
+        openPause();
     }
 
 #ifdef PLATFORM_SWITCH
@@ -739,8 +758,7 @@ void StreamingView::handleOverlayCombo() {
     if (oldSystemButtonOverlayPressed != systemButtonOverlayPressed) {
         oldSystemButtonOverlayPressed = systemButtonOverlayPressed;
         if (systemButtonOverlayPressed) {
-            auto overlay = new IngameOverlay(this);
-            Application::pushActivity(new Activity(overlay));
+            openPause();
         }
     }
 #endif

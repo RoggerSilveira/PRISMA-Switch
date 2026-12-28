@@ -54,6 +54,8 @@ std::string gs_error();
 int gs_init(PSERVER_DATA server, const std::string address,
             const std::string& serverCert = "");
 int gs_app_boxart(PSERVER_DATA server, int app_id, Data* out);
+// PRISMA!: extra number handed to the host command as SUNSHINE_CLIENT_GCMAP (0 = default)
+void gs_set_launch_tag(int tag);
 int gs_start_app(PSERVER_DATA server, PSTREAM_CONFIGURATION config, int appId, bool sops, bool localaudio, int gamepad_mask);
 int gs_applist(PSERVER_DATA server, PAPP_LIST* app_list);
 int gs_unpair(PSERVER_DATA server);

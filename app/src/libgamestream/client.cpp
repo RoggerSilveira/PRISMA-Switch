@@ -22,6 +22,7 @@
 #include "CryptoManager.hpp"
 #include "errors.h"
 #include "http.h"
+#include <atomic>
 #include <Limelight.h>
 #include <borealis/core/logger.hpp>
 #include <errno.h>
@@ -293,6 +294,21 @@ int gs_pair(PSERVER_DATA server, char* pin, const std::atomic_bool* cancelled) {
         return gs_pair_cleanup(ret, server, &result);
     }
 
+    // PRISMA!: Sunshine keeps a cancelled pairing session and answers 409 to
+    // every later attempt. An out-of-order challenge makes it drop ours.
+    if (std::string((char*)data.bytes(), data.size()).find("status_code=\"409\"") != std::string::npos) {
+        brls::Logger::info("Client: Dropping a stale pairing session");
+        char reset[512];
+        snprintf(reset, sizeof(reset),
+                 "http://%s:%u/pair?uniqueid=%s&devicename=roth&updateState=1&clientchallenge=00000000000000000000000000000000",
+                 server->serverInfo.address, server->httpPort, unique_id.c_str());
+        Data ignored;
+        http_request(reset, &ignored, HTTPRequestTimeoutMedium, cancelled);
+        if ((ret = http_request(url, &data, HTTPRequestTimeoutPairing, cancelled)) != GS_OK) {
+            return gs_pair_cleanup(ret, server, &result);
+        }
+    }
+
     if ((ret = gs_pair_validate(data, &result) != GS_OK)) {
         return gs_pair_cleanup(ret, server, &result);
     }
@@ -518,7 +534,7 @@ int gs_app_boxart(PSERVER_DATA server, int app_id, Data* out) {
         "https://%s:%u/appasset?uniqueid=%s&appid=%d&AssetType=2&AssetIdx=0",
         server->serverInfo.address, server->httpsPort, unique_id.c_str(), app_id);
 
-    if (http_request(url, &data, HTTPRequestTimeoutMedium, nullptr,
+    if (http_request(url, &data, HTTPRequestTimeoutLong, nullptr,
                      server->pinnedKey) != GS_OK) {
         ret = GS_IO_ERROR;
     } else {
@@ -526,6 +542,9 @@ int gs_app_boxart(PSERVER_DATA server, int app_id, Data* out) {
     }
     return ret;
 }
+
+static std::atomic_int launch_tag{0};
+void gs_set_launch_tag(int tag) { launch_tag = tag; }
 
 int gs_start_app(PSERVER_DATA server, STREAM_CONFIGURATION* config, int appId,
                  bool sops, bool localaudio, int gamepad_mask) {
@@ -566,7 +585,7 @@ int gs_start_app(PSERVER_DATA server, STREAM_CONFIGURATION* config, int appId,
                  server->serverInfo.address, server->httpsPort, unique_id.c_str(), appId,
                  config->width, config->height, fps, sops, rand.hex().bytes(),
                  rikeyid, localaudio, (mask << 16) + channelCounnt,
-                 gamepad_mask, gamepad_mask, LiGetLaunchUrlQueryParameters());
+                 gamepad_mask, launch_tag ? launch_tag.load() : gamepad_mask, LiGetLaunchUrlQueryParameters());
     } else {
         snprintf(url, sizeof(url),
                  "https://%s:%u/resume?uniqueid=%s&rikey=%s&rikeyid=%d%s",
@@ -612,7 +631,7 @@ int gs_quit_app(PSERVER_DATA server) {
 
     snprintf(url, sizeof(url), "https://%s:%u/cancel?uniqueid=%s",
              server->serverInfo.address, server->httpsPort, unique_id.c_str());
-    if ((ret = http_request(url, &data, HTTPRequestTimeoutMedium, nullptr,
+    if ((ret = http_request(url, &data, HTTPRequestTimeoutLong, nullptr, // the PC may take 5 s to close the game
                             server->pinnedKey)) != GS_OK)
         goto exit;
 
