@@ -1,4 +1,5 @@
 // PRISMA! - musica de fundo e efeitos, misturados aqui mesmo (GPL-3.0).
+#include "prisma_teste.hpp"
 #include "prisma_som.hpp"
 
 #include <borealis/core/logger.hpp>
@@ -137,7 +138,7 @@ void Som::tocar(Efeito e) {
 
 void Som::quadro(bool comMusica) {
 #ifdef PRISMA_SDL
-    static const bool sempre = std::getenv("PRISMA_SOM_SEMPRE"); // para testes
+    static const bool sempre = prisma::teste("PRISMA_SOM_SEMPRE"); // para testes
     comMusica = comMusica && (sempre || SDL_GetKeyboardFocus()); // so com a janela na frente
 #endif
     quer = comMusica;

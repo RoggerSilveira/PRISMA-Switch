@@ -36,5 +36,7 @@ cmake -B build/windows -DCMAKE_BUILD_TYPE=Release -DPLATFORM_DESKTOP=ON -DUSE_D3
 cmake --build build/windows -j6
 ```
 
+**Test build:** add `-DPRISMA_TESTE=ON` to the `cmake` line. It enables the `PRISMA_*` environment variables used to test the screens automatically. Regular builds do not contain them.
+
 ## License
 [GPL-3.0](LICENSE), like the original. PRISMA! changes were written with the help of AI (Claude). Not affiliated with Nintendo, Moonlight or XITRIX. Game art in the pictures belongs to its publishers.

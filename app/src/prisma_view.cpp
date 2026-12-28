@@ -1,4 +1,5 @@
 // PRISMA! - tela inicial propria, sobre a base do Moonlight-Switch (GPL-3.0).
+#include "prisma_teste.hpp"
 #include "prisma_view.hpp"
 #include "main_activity.hpp"
 #include "CryptoManager.hpp"
@@ -293,7 +294,7 @@ Tela::Tela() {
     carregar();
     botoes();
     if (!jogos.empty()) cor = jogos[0].cor;
-    if (const char* t = std::getenv("PRISMA_ROTEIRO")) {
+    if (const char* t = prisma::teste("PRISMA_ROTEIRO")) {
         ensaio = true;
         std::string r = t;
         for (size_t i = 0; i < r.size();) {
@@ -541,7 +542,7 @@ const AppInfo* Tela::item(const char* nome) const {
 }
 
 void Tela::capa(const char* nome, std::function<void(std::shared_ptr<Data>)> f) {
-    if (const char* t = std::getenv("PRISMA_CAPAS")) { // para testes: le os arquivos em vez de pedir ao PC
+    if (const char* t = prisma::teste("PRISMA_CAPAS")) { // para testes: le os arquivos em vez de pedir ao PC
         Data d = Data::read_from_file(std::string(t) + (std::strcmp(nome, "PRISMA!") ? "/dados.png" : "/indice.png"));
         f(d.is_empty() ? nullptr : std::make_shared<Data>(d));
         return;
@@ -686,7 +687,7 @@ void Tela::ensaiar() {
 void Tela::cancelarPin() { pin.clear(); pedidoPin++; GameStreamClient::instance().cancel_pair(); proxima = tempo + 2; }
 
 void Tela::transmitir(const AppInfo& app, const std::string& jogo) {
-    if (std::getenv("PRISMA_ROTEIRO") && !std::getenv("PRISMA_VALE")) { Logger::info("PRISMA: ensaio, nada foi aberto no PC"); return; }
+    if (prisma::teste("PRISMA_ROTEIRO") && !prisma::teste("PRISMA_VALE")) { Logger::info("PRISMA: ensaio, nada foi aberto no PC"); return; }
     gs_set_launch_tag(jogo.empty() ? 0 : (int)numeroDoJogo(jogo)); // diz ao PC qual jogo abrir
     if (!jogo.empty()) abertoId = jogo;
     pediu = jogo;
@@ -1182,7 +1183,7 @@ void Pausa::draw(NVGcontext* vg, float x, float y, float w, float h, Style style
         brls::sync([this, v] { dismiss([v] { v->terminate(true); }); });
         return;
     }
-    if (std::getenv("PRISMA_PAUSA") && fechando < 0) { // ensaio: escolhe Fechar e confirma
+    if (prisma::teste("PRISMA_PAUSA") && fechando < 0) { // ensaio: escolhe Fechar e confirma
         ensaio += dt;
         if (ensaio > 1 && !sel) marcar(2);
         if (ensaio > 3 && confirmar < 0) usar(2);
@@ -1301,7 +1302,7 @@ static const Cor COR_CASA { 34, 197, 139 }, COR_FORA { 79, 140, 255 };
 bool Conexao::fora(const std::string& pasta) { return std::ifstream(pasta + "fora-de-casa.txt").good(); }
 bool Conexao::pcSalvo(Host& h) { auto l = Settings::instance().hosts(); if (l.empty()) return false; h = l[0]; return true; }
 Host Conexao::destino(const Host& salvo, bool fora) { Host h = salvo; if (fora) h.address = salvo.remoteAddress; h.remoteAddress.clear(); return h; }
-bool Conexao::isTranslucent() { static const bool teste = std::getenv("PRISMA_ROTEIRO"); return teste; } // no teste, a tela de baixo segue contando o tempo
+bool Conexao::isTranslucent() { static const bool teste = prisma::teste("PRISMA_ROTEIRO"); return teste; } // no teste, a tela de baixo segue contando o tempo
 
 Conexao::Conexao(const std::string& pasta, const Cor& cor, std::function<void(const std::string&)> mudou) : pasta(pasta), cor(cor), mudou(std::move(mudou)) {
     atual = this;
@@ -1310,7 +1311,7 @@ Conexao::Conexao(const std::string& pasta, const Cor& cor, std::function<void(co
     temPc = pcSalvo(salvo);
     usando = fora(pasta);
     lado = usando;
-    auto liga = [this](ControllerButton b, std::function<void()> f, bool r = false) { registerAction("", b, [this, f](View*) { if (!std::getenv("PRISMA_ROTEIRO")) f(); return true; }, true, r); };
+    auto liga = [this](ControllerButton b, std::function<void()> f, bool r = false) { registerAction("", b, [this, f](View*) { if (!prisma::teste("PRISMA_ROTEIRO")) f(); return true; }, true, r); };
     liga(BUTTON_NAV_DOWN, [this] { andar(0, 1); }, true);
     liga(BUTTON_NAV_UP, [this] { andar(0, -1); }, true);
     liga(BUTTON_NAV_LEFT, [this] { andar(-1, 0); });

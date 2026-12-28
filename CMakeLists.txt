@@ -8,6 +8,10 @@ include(${EXTERN_PATH}/cmake/commonOption.cmake)
 
 # Dependencies
 option(USE_SHARED_LIB "Whether to use shared libs provided by system" OFF)
+option(PRISMA_TESTE "Atalhos usados so nos testes do PRISMA!" OFF)
+if (PRISMA_TESTE)
+    add_compile_definitions(PRISMA_TESTE)
+endif ()
 cmake_dependent_option(USE_SYSTEM_FMT "" OFF "NOT USE_SHARED_LIB" ON)
 cmake_dependent_option(USE_SYSTEM_TINYXML2 "" OFF "NOT USE_SHARED_LIB" ON)
 

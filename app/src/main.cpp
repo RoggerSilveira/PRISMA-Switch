@@ -26,6 +26,7 @@ unsigned int sceLibcHeapSize             = 24 * 1024 * 1024;
 
 #include <cstdlib>
 
+#include "prisma_teste.hpp"
 #include <borealis.hpp>
 #include <string>
 
@@ -162,7 +163,7 @@ int main(int argc, char* argv[]) {
 
     auto home = Application::getPlatform()->getHomeDirectory("Moonlight-Switch");
 #ifndef __SWITCH__
-    if (const char* t = std::getenv("PRISMA_DADOS")) home = t; // testes: nao toca nos dados de verdade
+    if (const char* t = prisma::teste("PRISMA_DADOS")) home = t; // testes: nao toca nos dados de verdade
 #endif
     Settings::instance().set_working_dir(home);
     Settings::instance().set_launch_path(argc > 0 ? argv[0] : "");

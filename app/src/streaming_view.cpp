@@ -9,6 +9,7 @@
 #include <borealis/platforms/switch/switch_input.hpp>
 #endif
 
+#include "prisma_teste.hpp"
 #include "streaming_view.hpp"
 #ifdef __SWITCH2__
 #include "streaming/video/Vulkan/Switch2VulkanContext.hpp"
@@ -365,12 +366,12 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     }
 
     session->draw(vg, (int) width, (int) height);
-    if (static const char* t = std::getenv("PRISMA_PAUSA"); t && session->is_active() && this->focused) { // tests: opens the pause menu by itself
+    if (static const char* t = prisma::teste("PRISMA_PAUSA"); t && session->is_active() && this->focused) { // tests: opens the pause menu by itself
         static Time inicio = getCPUTimeUsec();
         static bool abriu = false;
         if (!abriu && getCPUTimeUsec() - inicio > std::atof(t) * 1000000) { abriu = true; openPause(); return; }
     }
-    if (static const char* b = std::getenv("PRISMA_BOTAO"); b && session->is_active()) { // tests: "15:0,40:1000" = at 15 s an idle pad, at 40 s press A
+    if (static const char* b = prisma::teste("PRISMA_BOTAO"); b && session->is_active()) { // tests: "15:0,40:1000" = at 15 s an idle pad, at 40 s press A
         static Time inicio = getCPUTimeUsec();
         static std::string resto = b;
         const float t = std::atof(resto.c_str());
@@ -652,7 +653,7 @@ void StreamingView::terminate(bool terminateApp) {
 }
 
 void StreamingView::handleInput() {
-    if (std::getenv("PRISMA_BOTAO")) return; // tests: only the scripted pad
+    if (prisma::teste("PRISMA_BOTAO")) return; // tests: only the scripted pad
     if (!this->focused) {
         MoonlightInputManager::instance().dropInput();
         return;
